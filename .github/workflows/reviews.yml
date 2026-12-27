@@ -1,0 +1,27 @@
+name: Check for active Chrome reviews
+
+on:
+  schedule:
+    - cron: "13,43 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  deployments: read
+  contents: read
+
+concurrency: webscrubby-review-schedule
+
+jobs:
+  check:
+    if: github.repository == 'nikolay/webscrubby' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Request a read-only store check only while reviews are active
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/review.js schedule

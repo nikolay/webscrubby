@@ -9,6 +9,12 @@
 7. Verify the privacy page and permission disclosures are current. Follow the [release steps](../README.md#release). The store workflow compares the published ZIP with a reproducible build of the tag on main before signing it.
 8. Verify the artifact, store upload and review state separately. Confirm the published version on the public listing after approval.
 
+## Review monitoring
+
+- After a successful submission, the `watch` job records the version and workflow run in a `chrome-web-store-review` GitHub deployment. It starts a check immediately. **Check for active Chrome reviews** checks for open records at minutes 13 and 43 of each hour and dispatches `store.yml` on main only when needed. Run that scheduled workflow manually to check now.
+- The `monitor` job requests only the Chrome Web Store read-only scope and calls `fetchStatus`. It never signs or submits. A matching public version or rejected submission creates a GitHub issue mentioning `@nikolay` and marks the record successful or failed. Cancelled submissions become inactive without a notification. A staged release stays monitored until rollout. `WAITING` means no matching decision is visible yet.
+- If registration fails or a version is resubmitted in the dashboard, dispatch **Publish to Chrome Web Store** on main with the existing release version and `watch`. This reuses any active watch for that version. Do not retry publication to repair monitoring. Verify and draft-only runs do not start a watch.
+
 ## Store access and recovery
 
 - Restrict the GitHub environment `chrome-web-store` to the **branch** `main`. Its only required secret is `OP_SERVICE_ACCOUNT_TOKEN`. The 1Password service account needs only `read_items` on the dedicated `WebScrubby Releases` vault. Keep only the signing document there; retain the original backup separately in Private.

@@ -78,10 +78,17 @@ clicks, a YouTube outbound link, and pause/resume before each release.
 3. Check the separate store run and the Chrome dashboard. For manual releases,
    `skip` stops at GitHub, `upload` leaves a draft, and `STAGED_PUBLISH` requires
    manual rollout after review. Tags always use `DEFAULT_PUBLISH`.
+4. Both publish modes automatically register the submitted version for a
+   store status check immediately and about every 30 minutes. Publication or
+   rejection opens a public GitHub issue mentioning `@nikolay` with the version,
+   decision and a link. Review details stay in the publisher dashboard.
+   Pending, staged and testers-only releases are not public releases.
 
 For a read-only store check, run **Publish to Chrome Web Store** on main with
 an existing release version (e.g. `0.3.0`) and the default `verify` action.
 It signs the ZIP and checks store access without uploading or publishing.
+To follow a submission made in the dashboard, use `watch` instead. It checks
+the existing GitHub release without signing, uploading or submitting it.
 See the [submission checklist](store-assets/submission-checklist.md) for
 access, recovery and retries, and the [listing](store-assets/listing.md) for
 store copy. GitHub Pages deploys site/ on main.
