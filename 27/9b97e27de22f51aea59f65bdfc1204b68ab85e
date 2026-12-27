@@ -1,0 +1,33 @@
+.github/workflows/store.yml
+  s_e7d9086d61d38f::t_3bbf174dccf30f 12,14,20,24-25,29,60,119-171
+README.md
+  s_e7d9086d61d38f::t_43f83e88bed776 81-85,90-91
+tests/review.test.js
+  s_e7d9086d61d38f::t_51a6bc16066fc9 17
+  s_e7d9086d61d38f::t_43f83e88bed776 28-36
+  s_e7d9086d61d38f::t_491291ffa97aff 1-16,18-27,37-88
+store-assets/submission-checklist.md
+  s_e7d9086d61d38f::t_43f83e88bed776 12-17
+scripts/review.js
+  s_e7d9086d61d38f::t_59d313e57bd8d4 76,79-81,88,127
+  s_e7d9086d61d38f::t_51a6bc16066fc9 17,28,30,33,49-51,53,72,107,119
+  s_e7d9086d61d38f::t_9414a1b8859a75 1-16,18-27,29,31-32,34-48,52,54-71,73-75,77-78,82-87,89-106,108-118,120-126
+.github/workflows/reviews.yml
+  s_e7d9086d61d38f::t_43165509d0de0b 1-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "279b97e27de22f51aea59f65bdfc1204b68ab85e",
+  "prompts": {},
+  "sessions": {
+    "s_e7d9086d61d38f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019e1002-14b1-7ee1-9ba8-def163fed0f0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nikolay Kolev <nikolay@users.noreply.github.com>"
+    }
+  }
+}
