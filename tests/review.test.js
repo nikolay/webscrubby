@@ -1,11 +1,24 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { monitor, notify, outcome } = require("../scripts/review");
+const { monitor, notify, outcome, readReview } = require("../scripts/review");
 
 const env = { CWS_EXTENSION_ID: "extension", CWS_PUBLISHER_ID: "publisher", CWS_TOKEN: "test" };
 const review = { id: 5123000123, version: "0.3.0" };
 const revision = (state, crxVersion) => ({ state, distributionChannels: [{ crxVersion }] });
 const response = data => async () => Response.json({ itemId: "extension", ...data });
+
+test("read REST review payloads returned as nested JSON by GitHub GraphQL", () => {
+  const original = { version: "0.3.0", run: "52079873700" };
+  const encoded = JSON.stringify(original);
+  for (const payload of [original, encoded, JSON.stringify(encoded)]) {
+    const deployment = { databaseId: review.id, payload, latestStatus: { state: "PENDING" } };
+    assert.deepEqual(readReview(deployment), { ...review, run: original.run, active: true });
+    for (const state of ["SUCCESS", "FAILURE", "INACTIVE"]) {
+      assert.equal(readReview({ ...deployment, latestStatus: { state } }).active, false);
+    }
+  }
+  assert.throws(() => readReview({ databaseId: review.id, payload: { ...original, version: "@someone" } }));
+});
 
 test("only a version-matched public release or rejection is a decision", () => {
   for (const status of [

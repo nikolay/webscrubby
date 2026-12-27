@@ -14,6 +14,18 @@ function gh(args, body) {
   return output.trim() ? JSON.parse(output) : null;
 }
 
+function readReview(deployment) {
+  // GraphQL can return a JSON string containing the REST deployment's serialized payload.
+  let payload = deployment.payload;
+  for (let i = 0; i < 2 && typeof payload === "string"; i++) payload = JSON.parse(payload);
+  const { version, run } = payload;
+  assert.match(version, versionPattern, "Invalid review version");
+  assert.match(run, /^\d+$/, "Invalid review run");
+  assert.ok(Number.isSafeInteger(deployment.databaseId));
+  const active = !deployment.latestStatus || deployment.latestStatus.state === "PENDING";
+  return { id: deployment.databaseId, version, run, active };
+}
+
 function reviewHistory() {
   const query = `query($endCursor: String) {
     repository(owner: "nikolay", name: "webscrubby") {
@@ -26,12 +38,7 @@ function reviewHistory() {
   const pages = gh(["graphql", "--paginate", "--slurp", "-f", "query=" + query]);
   return pages.flatMap(page => page.data.repository.deployments.nodes)
     .filter(d => d.task === task)
-    .map(d => {
-      const { version, run } = typeof d.payload === "string" ? JSON.parse(d.payload) : d.payload;
-      assert.match(version, versionPattern);
-      assert.ok(Number.isSafeInteger(d.databaseId));
-      return { id: d.databaseId, version, run, active: !d.latestStatus || d.latestStatus.state === "PENDING" };
-    });
+    .map(readReview);
 }
 
 function mark(id, state, description) {
@@ -124,4 +131,4 @@ async function run(command) {
 }
 
 if (require.main === module) run(process.argv[2]).catch(error => { console.error(error.message); process.exitCode = 1; });
-module.exports = { monitor, notify, outcome };
+module.exports = { monitor, notify, outcome, readReview };
