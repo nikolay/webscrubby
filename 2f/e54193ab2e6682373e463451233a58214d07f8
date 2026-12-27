@@ -1,0 +1,30 @@
+scripts/review.js
+  s_e7d9086d61d38f::t_4978387a675fd6 17-28,41,134
+tests/review.test.js
+  s_e7d9086d61d38f::t_4978387a675fd6 3,10-21
+  s_dc9e39c855bf16::t_383192c7119ca9 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2fe54193ab2e6682373e463451233a58214d07f8",
+  "prompts": {},
+  "sessions": {
+    "s_dc9e39c855bf16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "afc66df0-f10e-49c4-8342-283147a1f820",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Nikolay Kolev <nikolay@users.noreply.github.com>"
+    },
+    "s_e7d9086d61d38f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019e1002-14b1-7ee1-9ba8-def163fed0f0",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Nikolay Kolev <nikolay@users.noreply.github.com>"
+    }
+  }
+}
