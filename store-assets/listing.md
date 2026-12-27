@@ -18,13 +18,15 @@ Remove tracking parameters from links as you browse and copy cleaner URLs from t
 
 WebScrubby is a small Chrome extension for cleaner links.
 
-It removes common campaign, ad, email, and social tracking query parameters from URLs before you open or copy them. It also understands common redirect wrappers, so links such as Facebook, Google, YouTube, LinkedIn, and Slack outbound redirects can be unwrapped and scrubbed at the embedded destination URL.
+WebScrubby cleans common tracking tags from links as you browse or copy them. It recognizes supported redirect links from Facebook, Google, YouTube, LinkedIn, Reddit, and Slack. It also removes referral tags from Amazon product links while keeping language and variant selections.
 
 Features:
 
 - Scrubs common tracking parameters such as UTM tags, click IDs, and newsletter identifiers.
 - Adds a right-click menu item: Copy scrubbed link.
-- Handles direct/no-referrer navigations, including typed or pasted URLs.
+- Removes known click IDs and common UTM tags on main-frame GET requests. Some additional tags are removed only from the displayed address after a direct visit.
+- Pause automatic cleanup globally or for a site. Copy the current URL from the toolbar.
+- Reopen the original link in a paused tab when available.
 - Unwraps supported redirect services before removing tracking parameters.
 - Runs locally in the browser with bundled rules.
 
@@ -38,16 +40,15 @@ WebScrubby removes tracking information from navigated and copied URLs.
 
 - `host_permissions` for `http://*/*` and `https://*/*`: inspect and clean link URLs on pages and main-frame navigations.
 - `declarativeNetRequest`: remove known unrestricted tracking parameters during browser navigation.
-- `webNavigation`: detect direct navigations so typed or pasted URLs can be scrubbed.
-- `webRequest`: detect main-frame requests without a `Referer` header so no-referrer URL cleanup can run.
-- `tabs`: update the current tab URL when a direct/no-referrer navigation needs to be replaced with a scrubbed URL.
+- `webNavigation`: identify direct visits and match cleaned destinations with the original navigation for recovery.
+- `storage`: persist preferences locally and keep temporary recovery data and tab pauses in session memory.
 - `contextMenus`: add the `Copy scrubbed link` command to link context menus.
-- `clipboardWrite`: copy the scrubbed URL after the user chooses the context-menu command.
+- `clipboardWrite`: copy a URL after the user chooses the toolbar or context-menu command.
 - `offscreen`: provide the Manifest V3 clipboard helper used by the background service worker.
 
 ## Privacy Disclosure
 
-WebScrubby processes URLs, link destinations, and referrer hostnames locally in Chrome. It does not collect, sell, transmit, or share personal data with a WebScrubby server. Clipboard writing happens only after the user chooses `Copy scrubbed link`.
+WebScrubby processes URLs, link destinations, and referrer hostnames locally in Chrome. Preferences stay on the device. URLs for recovery stay temporarily in browser session memory per tab. WebScrubby does not transmit this data to a WebScrubby server. Clipboard writes happen only after an explicit copy command. Reporting a problem opens GitHub without attaching the URL.
 
 ## Assets
 
@@ -55,6 +56,7 @@ WebScrubby processes URLs, link destinations, and referrer hostnames locally in 
 - Store screenshot source: `store-assets/webscrubby-screenshot-1280x800.svg`
 - Store screenshot PNG: `store-assets/webscrubby-screenshot-1280x800.png`
 - Store screenshot JPG: `store-assets/webscrubby-screenshot-1280x800.jpg`
+- Actual toolbar capture (reference, not store dimensions): `store-assets/webscrubby-popup.png`
 - Store package ZIP: generated with `bash scripts/package-extension.sh`
 - Privacy policy: `site/privacy.html`
 - Terms: `site/terms.html`

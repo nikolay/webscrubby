@@ -1,6 +1,6 @@
 {
   "$schema": "../rules.schema.json",
-  "version": 1,
+  "version": 2,
   "redirects": [
     {
       "hostnames": [
@@ -16,7 +16,7 @@
     },
     {
       "hostnames": [
-        "instagram.com"
+        "l.instagram.com"
       ],
       "pathnames": [
         "/"
@@ -74,6 +74,39 @@
         "url"
       ],
       "description": "Slack outbound link redirect wrapper."
+    },
+    {
+      "hostnames": [
+        "out.reddit.com"
+      ],
+      "pathnames": [
+        "/"
+      ],
+      "targetParams": [
+        "url"
+      ]
+    },
+    {
+      "hostnames": [
+        "safelinks.protection.outlook.com"
+      ],
+      "pathnames": [
+        "/"
+      ],
+      "targetParams": [
+        "url"
+      ],
+      "manualOnly": true,
+      "description": "Only unwrap mail safety links when explicitly copying."
+    }
+  ],
+  "pathCleanups": [
+    {
+      "name": "amazon_product_ref_path",
+      "pattern": "/ref=[^/]*/?$",
+      "replacement": "",
+      "description": "Amazon product detail URLs can put referral tracking in the path after the ASIN.",
+      "group": "amazonProduct"
     }
   ],
   "parameters": [
@@ -173,11 +206,6 @@
       "description": "Vero email campaign identifier."
     },
     {
-      "name": "_hs",
-      "match": "prefix",
-      "description": "HubSpot campaign and message identifiers."
-    },
-    {
       "name": "hsa_",
       "match": "prefix",
       "description": "HubSpot ads tracking parameters."
@@ -186,11 +214,6 @@
       "name": "oly_",
       "match": "prefix",
       "description": "Omeda campaign tracking identifiers."
-    },
-    {
-      "name": "__s",
-      "match": "exact",
-      "description": "Email and newsletter tracking identifier."
     },
     {
       "name": "rb_clickid",
@@ -203,31 +226,6 @@
       "description": "Campaign tracking parameter used by several marketing tools."
     },
     {
-      "name": "cmpid",
-      "match": "exact",
-      "description": "Generic campaign identifier."
-    },
-    {
-      "name": "campaign_id",
-      "match": "exact",
-      "description": "Generic campaign identifier."
-    },
-    {
-      "name": "ad_id",
-      "match": "exact",
-      "description": "Generic ad identifier."
-    },
-    {
-      "name": "adset_id",
-      "match": "exact",
-      "description": "Generic ad set identifier."
-    },
-    {
-      "name": "pk_",
-      "match": "prefix",
-      "description": "Piwik Pro campaign parameters."
-    },
-    {
       "name": "piwik_",
       "match": "prefix",
       "description": "Piwik campaign parameters."
@@ -238,19 +236,57 @@
       "description": "Matomo campaign parameters."
     },
     {
-      "name": "wt.",
-      "match": "prefix",
-      "description": "Webtrends campaign parameters."
-    },
-    {
-      "name": "spm",
-      "match": "exact",
-      "description": "Site performance and marketplace tracking parameter."
-    },
-    {
       "name": "ref_src",
       "match": "exact",
       "description": "Social network referral source marker."
+    },
+    {
+      "name": "_hsenc",
+      "match": "exact"
+    },
+    {
+      "name": "_hsmi",
+      "match": "exact"
+    },
+    {
+      "name": "__hstc",
+      "match": "exact"
+    },
+    {
+      "name": "__hsfp",
+      "match": "exact"
+    },
+    {
+      "name": "__hssc",
+      "match": "exact"
+    },
+    {
+      "name": "srsltid",
+      "match": "exact"
+    },
+    {
+      "name": "epik",
+      "match": "exact"
+    },
+    {
+      "name": "gad_source",
+      "match": "exact"
+    },
+    {
+      "name": "gad_campaignid",
+      "match": "exact"
+    },
+    {
+      "name": "rdt_cid",
+      "match": "exact"
+    },
+    {
+      "name": "pk_campaign",
+      "match": "exact"
+    },
+    {
+      "name": "pk_kwd",
+      "match": "exact"
     },
     {
       "name": "ref",
@@ -259,9 +295,188 @@
         "referrerHostnames": [
           "producthunt.com"
         ],
-        "noReferrer": true
+        "noReferrer": true,
+        "values": [
+          "producthunt"
+        ]
       },
-      "description": "Referral parameter that can be meaningful on some sites, so it is removed only for listed referrers or direct/no-referrer opens."
+      "description": "Only known Product Hunt attribution, never a generic ref."
+    },
+    {
+      "name": "crid",
+      "match": "exact",
+      "removeWhen": {
+        "group": "amazonProduct"
+      },
+      "description": "Amazon search/session correlation identifier."
+    },
+    {
+      "name": "keywords",
+      "match": "exact",
+      "removeWhen": {
+        "group": "amazonProduct"
+      },
+      "description": "Amazon search query text carried into product URLs."
+    },
+    {
+      "name": "qid",
+      "match": "exact",
+      "removeWhen": {
+        "group": "amazonProduct"
+      },
+      "description": "Amazon search timestamp/session marker."
+    },
+    {
+      "name": "sprefix",
+      "match": "exact",
+      "removeWhen": {
+        "group": "amazonProduct"
+      },
+      "description": "Amazon search prefix carried into product URLs."
+    },
+    {
+      "name": "sr",
+      "match": "exact",
+      "removeWhen": {
+        "group": "amazonProduct"
+      },
+      "description": "Amazon search result position marker."
+    },
+    {
+      "name": "psc",
+      "match": "exact",
+      "removeWhen": {
+        "group": "amazonProduct"
+      },
+      "description": "Amazon product page selection marker that is not needed for product identity."
+    },
+    {
+      "name": "spLa",
+      "match": "exact",
+      "removeWhen": {
+        "group": "amazonProduct"
+      },
+      "description": "Amazon sponsored-listing click payload."
+    },
+    {
+      "name": "linkCode",
+      "match": "exact",
+      "removeWhen": {
+        "group": "amazonProduct"
+      },
+      "description": "Amazon Associates affiliate link code."
+    },
+    {
+      "name": "tag",
+      "match": "exact",
+      "removeWhen": {
+        "group": "amazonProduct"
+      },
+      "description": "Amazon Associates affiliate tag."
+    },
+    {
+      "name": "linkId",
+      "match": "exact",
+      "removeWhen": {
+        "group": "amazonProduct"
+      },
+      "description": "Amazon Associates affiliate link identifier."
+    },
+    {
+      "name": "ascsubtag",
+      "match": "exact",
+      "removeWhen": {
+        "group": "amazonProduct"
+      },
+      "description": "Amazon Associates affiliate subtag."
+    },
+    {
+      "name": "camp",
+      "match": "exact",
+      "removeWhen": {
+        "group": "amazonProduct"
+      },
+      "description": "Amazon Associates campaign identifier."
+    },
+    {
+      "name": "creative",
+      "match": "exact",
+      "removeWhen": {
+        "group": "amazonProduct"
+      },
+      "description": "Amazon Associates creative identifier."
+    },
+    {
+      "name": "creativeASIN",
+      "match": "exact",
+      "removeWhen": {
+        "group": "amazonProduct"
+      },
+      "description": "Amazon Associates product creative identifier."
+    },
+    {
+      "name": "ref",
+      "match": "exact",
+      "removeWhen": {
+        "group": "amazonProduct"
+      },
+      "description": "Amazon referral marker when it appears as a query parameter."
     }
+  ],
+  "groups": {
+    "amazonProduct": {
+      "hostnames": [
+        "amazon.com",
+        "amazon.ca",
+        "amazon.com.mx",
+        "amazon.com.br",
+        "amazon.co.uk",
+        "amazon.de",
+        "amazon.es",
+        "amazon.fr",
+        "amazon.it",
+        "amazon.nl",
+        "amazon.pl",
+        "amazon.se",
+        "amazon.com.be",
+        "amazon.ie",
+        "amazon.co.jp",
+        "amazon.in",
+        "amazon.com.au",
+        "amazon.sg",
+        "amazon.ae",
+        "amazon.sa",
+        "amazon.eg",
+        "amazon.com.tr",
+        "amazon.co.za"
+      ],
+      "pathPattern": "^/(?:[^/]+/)?(?:dp|gp/product)/[A-Za-z0-9]{10}(?:/ref=[^/]*)?/?$"
+    }
+  },
+  "networkPrefixes": {
+    "utm_": [
+      "source",
+      "medium",
+      "campaign",
+      "term",
+      "content",
+      "id",
+      "source_platform",
+      "creative_format",
+      "marketing_tactic",
+      "reader",
+      "name",
+      "cid",
+      "referrer"
+    ]
+  },
+  "protectedParameters": [
+    "signature",
+    "sig",
+    "x-amz-signature",
+    "x-goog-signature",
+    "oauth_signature",
+    "policy",
+    "key-pair-id"
   ]
 }

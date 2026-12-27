@@ -1,12 +1,17 @@
 {
   "name": "webscrubby",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Chrome extension that removes tracking query parameters from navigated and copied links.",
   "homepage": "https://webscrubby.com/",
   "scripts": {
-    "check": "npm test && node --check src/scrubber.js && node --check background.js && node --check content.js && node --check offscreen.js",
+    "check": "npm test && node --check src/scrubber.js && node --check background.js && node --check content.js && node --check offscreen.js && node --check popup.js",
     "package": "bash scripts/package-extension.sh",
-    "test": "node tests/scrubber.test.js && node tests/offscreen.test.js"
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node tests/browser.js"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "playwright": "^1.56.1"
   }
 }

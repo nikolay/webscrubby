@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/pages.yml"
       - "assets/**"
+      - "NOTICE.txt"
       - "site/**"
   workflow_dispatch:
 
@@ -33,6 +34,7 @@ jobs:
         run: |
           mkdir _site
           cp -R site/. _site/
+          cp NOTICE.txt _site/
           mkdir -p _site/assets
           cp assets/webscrubby-logo.svg _site/assets/webscrubby-logo.svg
           cp assets/icons/icon-*.png _site/assets/

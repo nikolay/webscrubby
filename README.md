@@ -1,88 +1,90 @@
 # WebScrubby
 
-WebScrubby is a Manifest V3 Chrome extension that removes common tracking query
-parameters from navigated links and adds a right-click menu item for copying a
-scrubbed version of any link.
+[Add to Chrome](https://chromewebstore.google.com/detail/webscrubby/ebomfpkjnagghkpipgcghjamnpoiekne)
+| [Website](https://webscrubby.com/) | [Privacy](https://webscrubby.com/privacy.html)
 
-The project website is served from `site/` at <https://webscrubby.com/>.
+WebScrubby cleans common tracking tags from links without a remote service.
+Requires Chrome 116+. Load the repository root from chrome://extensions in developer
+mode, or extract a release ZIP and load its directory. No build is required.
 
-## What It Scrubs
+## Controls
 
-Rules live in `rules/query-params.json`. Each rule can match an exact parameter,
-prefix, suffix, or regular expression. Most rules are unconditional, while a rule
-can also define `removeWhen.referrerHostnames` and `removeWhen.noReferrer`.
+- Right-click a link and choose **Copy scrubbed link**, or copy the current URL
+  from the toolbar. An exclamation badge indicates a context-menu copy failure.
+- Pause automatic cleanup globally or on a site (including subdomains). Explicit
+  copying still works. Pausing does not undo requests already made.
+- When the original is available for the current destination, open it in a new
+  paused tab. Resume from the popup or close that tab. Recovery is best effort:
+  browser redirects, very long URLs and previously opened pages may have no
+  matching original. The original URL can contain tracking or private data.
+- Report problems via the popup. No URL is attached automatically.
 
-For example, `ref` is removed when the referrer hostname is `producthunt.com` or
-when the navigation has no referrer, such as a pasted URL or a URL opened from
-another app.
+## Behavior and limits
 
-The same rules file can also define redirect wrappers. For example,
-`https://l.facebook.com/l.php?u=<encoded target>` is unwrapped by reading the
-`u` parameter as its own URL, then scrubbing that decoded target URL.
+- Chrome dynamic rules handle a high-confidence list of exact keys on main-frame
+  GET requests only. Common UTM names are expanded from the prefix database.
+  Known signature markers and paused sites take precedence.
+- The content script cleans eligible anchor clicks and restores the href afterward.
+  The browser owns navigation, modifiers, targets and referrer policy. Outbound
+  links on YouTube suppress its page handler without canceling the native action.
+  Downloads and Alt-click skip the click handler. A click before configuration
+  loads falls back to Chrome's own navigation and network rules.
+- Navigation events support temporary recovery and same-origin address-bar
+  cleanup on direct visits. This last step does not prevent the initial request.
+  WebScrubby never navigates a tab automatically in response to a network event.
+- Rules are local and conservative, not a guarantee against all tracking.
+  No browsing history service, analytics, external rule downloads or clipboard reads.
 
-## How It Works
+## Rules
 
-- `src/scrubber.js` is the shared URL scrubbing engine.
-- `content.js` scrubs links before click, middle-click, or context-menu actions.
-- `background.js` installs a dynamic Declarative Net Request rule for
-  unrestricted exact-match parameters, handles direct/no-referrer navigations,
-  observes main-frame requests without `Referer` headers, and owns the
-  `Copy scrubbed link` context menu.
-- `offscreen.html` and `offscreen.js` provide the clipboard helper needed by the
-  Manifest V3 background service worker.
+Edit `rules/query-params.json` and run the checks below. The shared engine in
+`src/scrubber.js` indexes exact names and compiles patterns once per rules object.
+Rules can use exact, prefix, suffix or regex matches. Reserve unrestricted names
+for unambiguous trackers. Scope others with `removeWhen` (group, hostnames,
+values, referrerHostnames or noReferrer). A group combines hosts and a path
+pattern; Amazon product rules must not affect searches. Redirect rules require a
+known host and target parameter. The engine follows at most four wrappers.
+Manual-only rules never unwrap links automatically. Retained query fields are
+not decoded and reserialized. Test both the positive case and an unrelated URL.
 
-## Load Locally
+## Development
 
-1. Open `chrome://extensions`.
-2. Enable Developer Mode.
-3. Choose `Load unpacked`.
-4. Select this directory.
-
-## Test
+Node 22+, npm, bash, zip and unzip. Development dependencies are not shipped.
 
 ```sh
-npm test
+npm ci --ignore-scripts
+npm run check
+npm run package
+npx --no-install playwright install chromium --no-shell
+npm run test:browser
 ```
 
-## Package
+The browser check loads the ZIP into an isolated, temporary Chromium profile
+and exercises a loopback fixture and responsive site. Set `CAPTURE_POPUP=1` to
+capture the toolbar at its actual size and save site previews under dist/.
+For manual checks, test right-click copy and paste, keyboard activation, modified
+clicks, a YouTube outbound link, and pause/resume before each release.
 
-Create the Chrome extension upload ZIP with:
+## Release
 
-```sh
-bash scripts/package-extension.sh
-```
+The **Check and Release Extension** workflow tests pull requests, main pushes
+and releases. The release job consumes the tested ZIP, not a second build.
 
-The ZIP contains only the extension files needed by Chrome.
+- From main, dispatch with `confirm_release` checked. The workflow creates
+  `extension-v<manifest version>` and the GitHub release in the same run.
+  Store action defaults to skip; upload leaves a draft. STAGED_PUBLISH submits
+  for review with a manual rollout. DEFAULT_PUBLISH submits for automatic rollout
+  after approval. Reusing a tag requires an identical commit and artifact.
+- Pushing a matching version tag yourself on a commit in main triggers the
+  GitHub release and DEFAULT_PUBLISH. Do not push a test tag with this prefix.
+- Configure CWS_EXTENSION_ID, CWS_PUBLISHER_ID and CWS_SERVICE_ACCOUNT_JSON for
+  store actions. Set CWS_CRX_PRIVATE_KEY only for verified CRX uploads. The CRX
+  is signed from the tested ZIP contents. Missing configuration fails the store
+  step. Upload processing is checked before submission. Pending review is not live.
+- See [submission checklist](store-assets/submission-checklist.md) and
+  [listing](store-assets/listing.md). GitHub Pages deploys site/ on main.
 
-## Website Deployment
+## License
 
-The static GitHub Pages site is in `site/` with:
-
-- `site/index.html`
-- `site/privacy.html`
-- `site/terms.html`
-- `site/styles.css`
-- `site/CNAME` (`webscrubby.com`)
-
-GitHub Pages is deployed by `.github/workflows/pages.yml`.
-
-## Release Automation
-
-`Tag Extension Release` creates an annotated tag named `extension-v<manifest version>`.
-That tag triggers:
-
-- `Release Extension Package`, which validates the extension, builds a ZIP, and
-  attaches it to a GitHub release.
-- `Publish Chrome Web Store`, which uploads and submits the package after the
-  first Chrome Web Store item exists and the required repository secrets are set.
-
-Required Chrome Web Store repository secrets:
-
-- `CWS_EXTENSION_ID`
-- `CWS_PUBLISHER_ID`
-- `CWS_SERVICE_ACCOUNT_JSON`
-- `CWS_CRX_PRIVATE_KEY` only if Verified CRX uploads are enabled
-
-The first Chrome Web Store item still needs to be created manually in the
-Developer Dashboard. Use `store-assets/listing.md` and
-`store-assets/submission-checklist.md` for that first submission.
+[MIT](LICENSE) for original code. [Artwork credits and Apache 2.0 terms](NOTICE.txt)
+for Google Noto Emoji's sponge via SVG Repo.

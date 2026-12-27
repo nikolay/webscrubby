@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>WebScrubby</title>
+    <link rel="stylesheet" href="popup.css">
+    <script src="src/scrubber.js" defer></script>
+    <script src="popup.js" defer></script>
+  </head>
+  <body>
+    <header><img src="assets/icons/icon-48.png" width="32" height="32" alt="">WebScrubby</header>
+    <main>
+      <label>Automatic cleanup<input type="checkbox" role="switch" id="enabled" disabled></label>
+      <label><span>Pause on <b id="host">this site</b></span><input type="checkbox" role="switch" id="site" disabled></label>
+      <button id="resume" hidden>Resume in this tab</button>
+      <button id="copy" disabled>Copy scrubbed URL</button>
+      <button id="restore" hidden>Open original in a paused tab</button>
+      <p role="status" id="status"></p>
+    </main>
+    <footer><a href="https://github.com/nikolay/webscrubby/issues/new" target="_blank" rel="noreferrer">Report a broken link</a>
+      <a href="https://webscrubby.com/privacy.html" target="_blank" rel="noreferrer">Privacy</a></footer>
+  </body>
+</html>

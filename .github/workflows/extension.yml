@@ -1,0 +1,132 @@
+name: Check and Release Extension
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["extension-v*"]
+  workflow_dispatch:
+    inputs:
+      confirm_release:
+        description: Create the manifest version tag and GitHub release from main
+        type: boolean
+        default: false
+      store:
+        description: Chrome Web Store action after release
+        type: choice
+        options: [skip, upload, STAGED_PUBLISH, DEFAULT_PUBLISH]
+        default: skip
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - name: Build once
+        id: build
+        run: |
+          version="$(node -p "require('./manifest.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          bash scripts/package-extension.sh
+      - run: npx --no-install playwright install --with-deps chromium --no-shell
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-extension
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: check
+    if: (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.confirm_release && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: webscrubby-release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      STORE: ${{ github.event_name == 'push' && 'DEFAULT_PUBLISH' || inputs.store }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-extension
+          path: dist
+      - name: Verify source, tag and package
+        run: |
+          tag="extension-v$VERSION"
+          zip="dist/webscrubby-chrome-extension-$VERSION.zip"
+          test "$(unzip -p "$zip" manifest.json | jq -r .version)" = "$VERSION"
+          test "$GITHUB_REF_TYPE" != tag || test "$GITHUB_REF_NAME" = "$tag"
+          git merge-base --is-ancestor HEAD origin/main
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            test "$(git rev-parse "$tag^{commit}")" = "$(git rev-parse HEAD)"
+          else
+            test "$GITHUB_EVENT_NAME" = workflow_dispatch
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$tag" -m "WebScrubby $VERSION"
+            git push origin "refs/tags/$tag"
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "PACKAGE=$zip" >> "$GITHUB_ENV"
+      - name: Publish tested GitHub artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release download "$TAG" -p "$(basename "$PACKAGE")" -D "$RUNNER_TEMP"
+            cmp "$PACKAGE" "$RUNNER_TEMP/$(basename "$PACKAGE")"
+          else
+            gh release create "$TAG" "$PACKAGE" --verify-tag --title "WebScrubby $VERSION" --generate-notes
+          fi
+      - name: Prepare verified CRX if configured
+        if: env.STORE != 'skip'
+        env:
+          KEY: ${{ secrets.CWS_CRX_PRIVATE_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then
+            umask 077
+            dir="$RUNNER_TEMP/webscrubby"
+            unzip -q "$PACKAGE" -d "$dir"
+            key="$(mktemp)"
+            trap 'rm -f "$key"' EXIT
+            printf '%s\n' "$KEY" > "$key"
+            google-chrome --headless --disable-gpu --no-sandbox --pack-extension="$dir" --pack-extension-key="$key"
+            echo "PACKAGE=$dir.crx" >> "$GITHUB_ENV"
+          fi
+      - uses: google-github-actions/auth@v2
+        if: env.STORE != 'skip'
+        id: auth
+        with:
+          credentials_json: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          create_credentials_file: false
+      - name: Verify upload and optional submission
+        if: env.STORE != 'skip'
+        env:
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: node scripts/store.js

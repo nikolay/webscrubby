@@ -32,7 +32,7 @@
 
     <main class="policy">
       <h1>Privacy Policy</h1>
-      <p><strong>Last updated:</strong> May 10, 2026</p>
+      <p><strong>Applies to:</strong> WebScrubby 0.3.0</p>
 
       <h2>Overview</h2>
       <p>
@@ -57,21 +57,36 @@
 
       <h2>Clipboard Use</h2>
       <p>
-        WebScrubby writes to the clipboard only when you choose the
-        <strong>Copy scrubbed link</strong> context-menu command.
+        WebScrubby writes to the clipboard only when you choose to copy a link
+        from the context menu or toolbar. It never reads your clipboard.
       </p>
 
       <h2>Permissions</h2>
       <p>
         WebScrubby requests access to HTTP and HTTPS pages so it can inspect and
-        clean link URLs where you browse. Browser navigation and request
-        permissions are used to clean main-frame navigations and direct/no-referrer
-        visits. Clipboard, context-menu, tab, and offscreen-document permissions
-        support the explicit copy action.
+        clean links where you browse. Chrome request rules can remove known tags
+        before a main-frame GET request. Other cleanup may only change the displayed
+        address after the site has received the request. Navigation events help
+        identify direct visits and recover original links. Clipboard, context-menu,
+        and offscreen-document permissions support explicit copying.
+      </p>
+
+      <h2>Local storage and recovery</h2>
+      <p>
+        Automatic cleanup preferences and paused sites stay on this device until
+        you change them or uninstall the extension. When available, original and
+        cleaned URLs (which may include private information) are kept temporarily
+        in browser session memory for the relevant tab, not synced. They are
+        cleared on tab closure or browser restart. Reopening an original link
+        requests that URL, including its original parameters, in a paused tab.
+      </p>
+      <p>
+        Reporting a broken link opens GitHub without attaching the current URL.
+        Only include information you are comfortable sharing publicly.
       </p>
 
       <h2>Contact</h2>
-      <p>For support or questions, contact support@webscrubby.com.</p>
+      <p>For support or questions, contact <a href="mailto:support@webscrubby.com">support@webscrubby.com</a>.</p>
     </main>
   </body>
 </html>
