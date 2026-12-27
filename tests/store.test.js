@@ -38,3 +38,37 @@ test("upload-only does not submit", async () => {
   assert.equal(await result, "Uploaded only");
   assert.deepEqual(calls, ["fetchStatus", "upload"]);
 });
+
+test("verification checks identity without modifying a pending submission", async () => {
+  const { calls, result } = fixture([{ submittedItemRevisionStatus: { state: "PENDING_REVIEW" } }], "verify");
+  assert.match(await result, /PENDING_REVIEW.*No upload/);
+  assert.deepEqual(calls, ["fetchStatus"]);
+  await assert.rejects(fixture([{ itemId: "wrong" }], "verify").result, /Unexpected store item/);
+});
+
+test("stop before upload for unsafe store states and non-increasing versions", async () => {
+  for (const status of [
+    { takenDown: true }, { warned: true },
+    { submittedItemRevisionStatus: { state: "PENDING_REVIEW" } },
+    { submittedItemRevisionStatus: { state: "STAGED" } },
+    { lastAsyncUploadState: "UPLOAD_IN_PROGRESS" },
+    { publishedItemRevisionStatus: {} },
+    ...["0.3", "0.3.0", "0.3.0.0", "0.10.0", "1.0"].map(crxVersion => ({
+      publishedItemRevisionStatus: { distributionChannels: [{ crxVersion: "0.1" }, { crxVersion }] }
+    }))
+  ]) {
+    const { calls, result } = fixture([status], "DEFAULT_PUBLISH");
+    await assert.rejects(result);
+    assert.deepEqual(calls, ["fetchStatus"]);
+  }
+});
+
+test("submit newer releases for automatic publication after approval", async () => {
+  const { calls, result } = fixture([
+    { publishedItemRevisionStatus: { distributionChannels: [{ crxVersion: "0.2.19" }] } },
+    { uploadState: "SUCCEEDED", crxVersion: "0.3.0" },
+    { state: "PENDING_REVIEW" }
+  ], "DEFAULT_PUBLISH");
+  assert.match(await result, /PENDING_REVIEW/);
+  assert.deepEqual(calls, ["fetchStatus", "upload", "publish"]);
+});

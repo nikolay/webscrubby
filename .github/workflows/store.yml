@@ -1,0 +1,117 @@
+name: Publish to Chrome Web Store
+run-name: WebScrubby ${{ inputs.version }} - ${{ inputs.store }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published GitHub release version (without extension-v)
+        required: true
+        type: string
+      store:
+        description: Verify only, upload a draft, or submit for review
+        type: choice
+        options: [verify, upload, STAGED_PUBLISH, DEFAULT_PUBLISH]
+        default: verify
+        required: true
+
+permissions:
+  contents: read
+concurrency: webscrubby-store
+env:
+  VERSION: ${{ inputs.version }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  verify-release:
+    if: github.repository == 'nikolay/webscrubby' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      digest: ${{ steps.verify.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the published ZIP against its tagged source without credentials
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){0,3}$ ]]
+          tag="extension-v$VERSION"
+          zip="webscrubby-chrome-extension-$VERSION.zip"
+          git merge-base --is-ancestor "refs/tags/$tag^{commit}" HEAD
+          test "$(gh release view "$tag" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          gh release download "$tag" -p "$zip" -D "$RUNNER_TEMP"
+          unset GH_TOKEN
+          test "$(unzip -p "$RUNNER_TEMP/$zip" manifest.json | jq -r .version)" = "$VERSION"
+          git checkout --detach "refs/tags/$tag"
+          bash scripts/package-extension.sh "$RUNNER_TEMP/rebuilt.zip"
+          cmp "$RUNNER_TEMP/rebuilt.zip" "$RUNNER_TEMP/$zip"
+          echo "digest=$(sha256sum "$RUNNER_TEMP/$zip" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+  store:
+    needs: verify-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: chrome-web-store
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Retrieve the exact verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.verify-release.outputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          zip="webscrubby-chrome-extension-$VERSION.zip"
+          gh release download "extension-v$VERSION" -p "$zip" -D "$RUNNER_TEMP"
+          echo "$DIGEST  $RUNNER_TEMP/$zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/$zip" -d "$RUNNER_TEMP/webscrubby"
+      - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4
+      - name: Sign with the enrolled 1Password key
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keydir="$(mktemp -d)"
+          trap 'rm -rf "$keydir"' EXIT
+          key="$keydir/verified-upload.pem"
+          op document get "WebScrubby - Chrome Web Store CRX Signing Key" --vault "WebScrubby Releases" --out-file "$key"
+          unset OP_SERVICE_ACCOUNT_TOKEN
+          fingerprint="$(openssl pkey -in "$key" -pubout -outform DER | sha256sum | cut -d' ' -f1)"
+          test "$fingerprint" = 14aa76ed5a36be9d880c6364e39a8d1cd6324208038d43a917a5ec1b596d1178
+          google-chrome --headless --disable-gpu --no-sandbox --user-data-dir="$keydir/profile" \
+            --pack-extension="$RUNNER_TEMP/webscrubby" --pack-extension-key="$key"
+          test -s "$RUNNER_TEMP/webscrubby.crx"
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        id: auth
+        with:
+          workload_identity_provider: projects/340590105282/locations/global/workloadIdentityPools/webscrubby-releases/providers/github
+          service_account: chrome-web-store-publisher@queup-nikolay-20260426.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_lifetime: 900s
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Check store status and perform requested action
+        env:
+          STORE: ${{ inputs.store }}
+          CWS_EXTENSION_ID: ebomfpkjnagghkpipgcghjamnpoiekne
+          CWS_PUBLISHER_ID: c7a6499d-6b8d-4540-abd2-a938819ed510
+          CWS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          PACKAGE: ${{ runner.temp }}/webscrubby.crx
+        run: node scripts/store.js

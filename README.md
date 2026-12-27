@@ -67,22 +67,24 @@ clicks, a YouTube outbound link, and pause/resume before each release.
 
 ## Release
 
-The **Check and Release Extension** workflow tests pull requests, main pushes
-and releases. The release job consumes the tested ZIP, not a second build.
+1. Bump the extension version, merge to main and run **Check and Release
+   Extension** on main with `confirm_release` checked. Alternatively, push
+   `extension-v<manifest version>` on a commit in main. Use only one trigger.
+   Ordinary main pushes and pull requests run checks without publishing.
+2. The workflow publishes the browser-tested ZIP to GitHub, then dispatches
+   **Publish to Chrome Web Store** on main. By default it signs the release,
+   submits it for review and requests automatic rollout after approval.
+   A successful GitHub release does not mean the store accepted it.
+3. Check the separate store run and the Chrome dashboard. For manual releases,
+   `skip` stops at GitHub, `upload` leaves a draft, and `STAGED_PUBLISH` requires
+   manual rollout after review. Tags always use `DEFAULT_PUBLISH`.
 
-- From main, dispatch with `confirm_release` checked. The workflow creates
-  `extension-v<manifest version>` and the GitHub release in the same run.
-  Store action defaults to skip; upload leaves a draft. STAGED_PUBLISH submits
-  for review with a manual rollout. DEFAULT_PUBLISH submits for automatic rollout
-  after approval. Reusing a tag requires an identical commit and artifact.
-- Pushing a matching version tag yourself on a commit in main triggers the
-  GitHub release and DEFAULT_PUBLISH. Do not push a test tag with this prefix.
-- Configure CWS_EXTENSION_ID, CWS_PUBLISHER_ID and CWS_SERVICE_ACCOUNT_JSON for
-  store actions. Set CWS_CRX_PRIVATE_KEY only for verified CRX uploads. The CRX
-  is signed from the tested ZIP contents. Missing configuration fails the store
-  step. Upload processing is checked before submission. Pending review is not live.
-- See [submission checklist](store-assets/submission-checklist.md) and
-  [listing](store-assets/listing.md). GitHub Pages deploys site/ on main.
+For a read-only store check, run **Publish to Chrome Web Store** on main with
+an existing release version (e.g. `0.3.0`) and the default `verify` action.
+It signs the ZIP and checks store access without uploading or publishing.
+See the [submission checklist](store-assets/submission-checklist.md) for
+access, recovery and retries, and the [listing](store-assets/listing.md) for
+store copy. GitHub Pages deploys site/ on main.
 
 ## License
 

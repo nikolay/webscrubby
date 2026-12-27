@@ -15,7 +15,7 @@ on:
         description: Chrome Web Store action after release
         type: choice
         options: [skip, upload, STAGED_PUBLISH, DEFAULT_PUBLISH]
-        default: skip
+        default: DEFAULT_PUBLISH
 
 permissions:
   contents: read
@@ -58,6 +58,7 @@ jobs:
     concurrency: webscrubby-release
     permissions:
       contents: write
+      actions: write
     env:
       VERSION: ${{ needs.check.outputs.version }}
       STORE: ${{ github.event_name == 'push' && 'DEFAULT_PUBLISH' || inputs.store }}
@@ -100,33 +101,10 @@ jobs:
           else
             gh release create "$TAG" "$PACKAGE" --verify-tag --title "WebScrubby $VERSION" --generate-notes
           fi
-      - name: Prepare verified CRX if configured
+      - name: Dispatch Chrome Web Store release from main
         if: env.STORE != 'skip'
         env:
-          KEY: ${{ secrets.CWS_CRX_PRIVATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "$KEY" ]; then
-            umask 077
-            dir="$RUNNER_TEMP/webscrubby"
-            unzip -q "$PACKAGE" -d "$dir"
-            key="$(mktemp)"
-            trap 'rm -f "$key"' EXIT
-            printf '%s\n' "$KEY" > "$key"
-            google-chrome --headless --disable-gpu --no-sandbox --pack-extension="$dir" --pack-extension-key="$key"
-            echo "PACKAGE=$dir.crx" >> "$GITHUB_ENV"
-          fi
-      - uses: google-github-actions/auth@v2
-        if: env.STORE != 'skip'
-        id: auth
-        with:
-          credentials_json: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
-          token_format: access_token
-          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
-          create_credentials_file: false
-      - name: Verify upload and optional submission
-        if: env.STORE != 'skip'
-        env:
-          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
-          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
-          CWS_TOKEN: ${{ steps.auth.outputs.access_token }}
-        run: node scripts/store.js
+          gh workflow run store.yml --ref main -f version="$VERSION" -f store="$STORE"
+          echo "Store submission runs separately in [Publish to Chrome Web Store]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/store.yml)." >> "$GITHUB_STEP_SUMMARY"
