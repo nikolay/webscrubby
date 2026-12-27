@@ -51,6 +51,8 @@ test("stop before upload for unsafe store states and non-increasing versions", a
     { takenDown: true }, { warned: true },
     { submittedItemRevisionStatus: { state: "PENDING_REVIEW" } },
     { submittedItemRevisionStatus: { state: "STAGED" } },
+    { submittedItemRevisionStatus: { state: "REJECTED", distributionChannels: [{ crxVersion: "0.3.0" }] } },
+    { submittedItemRevisionStatus: { state: "UNKNOWN" } },
     { lastAsyncUploadState: "UPLOAD_IN_PROGRESS" },
     { publishedItemRevisionStatus: {} },
     ...["0.3", "0.3.0", "0.3.0.0", "0.10.0", "1.0"].map(crxVersion => ({
@@ -71,4 +73,17 @@ test("submit newer releases for automatic publication after approval", async () 
   ], "DEFAULT_PUBLISH");
   assert.match(await result, /PENDING_REVIEW/);
   assert.deepEqual(calls, ["fetchStatus", "upload", "publish"]);
+});
+
+test("a newer package may replace a rejected or cancelled revision", async () => {
+  for (const state of ["REJECTED", "CANCELLED"]) {
+    const { calls, result } = fixture([
+      { publishedItemRevisionStatus: { distributionChannels: [{ crxVersion: "0.1.0" }] },
+        submittedItemRevisionStatus: { state, distributionChannels: [{ crxVersion: "0.2.0" }] } },
+      { uploadState: "SUCCEEDED", crxVersion: "0.3.0" },
+      { state: "PENDING_REVIEW" }
+    ], "DEFAULT_PUBLISH");
+    assert.match(await result, /PENDING_REVIEW/);
+    assert.deepEqual(calls, ["fetchStatus", "upload", "publish"]);
+  }
 });

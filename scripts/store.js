@@ -34,13 +34,15 @@ async function submit({ request, wait = delay, store, version, itemId }) {
     return "Verified store access. Published: " + (published?.state ?? "none") +
       "; submitted: " + (submitted?.state ?? "none") + ". No upload or submission.";
   }
-  assert.ok(!submitted, "A store submission already exists; check the dashboard");
+  assert.ok(!submitted || ["REJECTED", "CANCELLED"].includes(submitted.state),
+    "A store submission already exists; check the dashboard");
   assert.ok(!["IN_PROGRESS", "UPLOAD_IN_PROGRESS"].includes(status.lastAsyncUploadState),
     "Another upload is in progress");
-  if (published) {
-    assert.ok(published.distributionChannels?.length, "Missing published version");
-    for (const channel of published.distributionChannels) {
-      assert.ok(isNewer(version, channel.crxVersion), "Release must be newer than the published version");
+  for (const revision of [published, submitted]) {
+    if (!revision) continue;
+    assert.ok(revision.distributionChannels?.length, "Missing store version");
+    for (const channel of revision.distributionChannels) {
+      assert.ok(isNewer(version, channel.crxVersion), "Release must be newer than the previous store version");
     }
   }
   const upload = await check("upload");

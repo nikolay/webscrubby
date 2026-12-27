@@ -18,7 +18,7 @@ Remove tracking parameters from links as you browse and copy cleaner URLs from t
 
 WebScrubby is a small Chrome extension for cleaner links.
 
-WebScrubby cleans common tracking tags from links as you browse or copy them. It recognizes supported redirect links from Facebook, Google, YouTube, LinkedIn, Reddit, and Slack. It also removes referral tags from Amazon product links while keeping language and variant selections.
+WebScrubby cleans common tracking tags from links as you browse or copy them. It also removes referral tags from Amazon product links while keeping language and variant selections.
 
 Features:
 
